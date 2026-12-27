@@ -4,6 +4,9 @@
 #           - packages (requirements.txt)
 #       - Verilator
 #
+# Build the docker image:
+#   docker build -t cocotbext-axi-vip-shims .
+#
 # Open a shell in the repo (same path as on the host, as CMake caches it):
 #   docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" cocotbext-axi-vip-shims
 FROM ubuntu:26.04
@@ -52,14 +55,23 @@ RUN git clone --depth 1 --branch "v${VERILATOR_VERSION}" \
     && make install \
     && rm -rf /tmp/verilator
 
-# The venv comes first on PATH, so python, pip and pytest are the 3.13 ones
-ENV VIRTUAL_ENV=/opt/venv
-ENV PATH=${VIRTUAL_ENV}/bin:${PATH}
-COPY requirements.txt /tmp/requirements.txt
-RUN python${PYTHON_VERSION} -m venv "$VIRTUAL_ENV" \
-    && pip install --no-cache-dir -r /tmp/requirements.txt
+# Ubuntu images ship a user "ubuntu" with UID 1000, so remove it
+RUN userdel -r ubuntu 2>/dev/null || true
 
-# For --user: a UID without a home directory
-ENV HOME=/tmp
+# Build with --build-arg UID=... --build-arg GID=... if yours aren't 1000
+ARG UID=1000
+ARG GID=1000
+RUN groupadd -g "$GID" user && useradd -m -u "$UID" -g "$GID" -s /bin/bash user
+
+# Everything from here on belongs to the user, not root
+USER user
+
+# The venv comes first on PATH, so python, pip and pytest are the 3.13 ones.
+# Shell finds the python bin in userspace before the system python bin.
+ENV VIRTUAL_ENV=/home/user/venv
+ENV PATH=${VIRTUAL_ENV}/bin:${PATH}
+COPY --chown=user:user requirements.txt /home/user/requirements.txt
+RUN python${PYTHON_VERSION} -m venv "$VIRTUAL_ENV" \
+    && pip install --no-cache-dir -r /home/user/requirements.txt
 
 CMD ["bash"]

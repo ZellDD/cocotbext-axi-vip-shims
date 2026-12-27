@@ -1,0 +1,50 @@
+[build-system]
+requires = ["scikit-build-core>=0.11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+authors = [
+    {name = "Daniel Zell"},
+]
+maintainers = [
+  {name = "Daniel Zell"},
+]
+name = "cocotbext-axi-vip-shims"
+version = "0.1.0"
+description = "External cocotb library: drive the Xilinx AXI VIPs from cocotb through thin SystemVerilog + DPI-C shims"
+keywords = ["cocotb", "axi", "axi4-stream", "vip", "dpi-c", "systemverilog", "verification", "fpga"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: cocotb",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C++",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["cocotb>=2.0"]
+
+[project.urls]
+Repository = "https://github.com/ZellDD/cocotbext-axi-vip-shims"
+Issues = "https://github.com/ZellDD/cocotbext-axi-vip-shims/issues"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov>=7",   # Python coverage, see pytest.ini
+    "gcovr",           # C coverage
+    "cocotbext-axi",   # benchmark comparison dpi-c, cocotb
+    "pre-commit",
+]
+
+[tool.scikit-build]
+wheel.packages = ["src/axi_vip_shims"]
+wheel.py-api = "py3"   # plain C library: one wheel for every Python 3
+wheel.exclude = ["**/CMakeLists.txt", "**/*.cpp"]
+
+[tool.scikit-build.cmake.define]
+AXI_VIP_SHIMS_BUILD_TEST_LIBS = false
